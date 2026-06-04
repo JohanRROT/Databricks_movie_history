@@ -174,7 +174,7 @@ All twelve ingestion notebooks define their input schema with `StructType` befor
 
 ### 6 · Shared Functions Module
 
-A `includes/commom_functions` notebook centralises all reusable logic — `add_ingestion_date()`, `merge_delta_lake()` — and is injected into every pipeline notebook via `%run`. This keeps transformation notebooks focused on business logic and prevents copy-pasted boilerplate.
+A `includes/common_functions` notebook centralises all reusable logic — `add_ingestion_date()`, `merge_delta_lake()` — and is injected into every pipeline notebook via `%run`. This keeps transformation notebooks focused on business logic and prevents copy-pasted boilerplate.
 
 ### 7 · Window Functions for Competitive Rankings
 
@@ -202,12 +202,16 @@ All Silver and Gold tables are Delta, not plain Parquet. This enables ACID trans
 | `mavie-history-service-principal` | Service principal client secret |
 | `tenan-id` | Azure tenant ID |
 | `clien-id` | Service principal client ID |
+| `smtp-sender` | Sender email address for failure alerts |
+| `smtp-app-password` | SMTP app password for the sender account |
+
+> **Note:** No credential is ever hardcoded in the notebooks — every secret is resolved at runtime via `dbutils.secrets.get()`.
 
 ### Step 1 — Infrastructure Setup (run once)
 
 ```
 set-up/08. mount_adls_container_for_proyect   ← Mount ADLS containers to DBFS
-set-up/01. create_bronze_tables               ← Register bronze external tables
+bronze/01.create_bronze_tables                ← Register bronze external tables
 Utils/01.preparate_for_incremental_load       ← Create movie_silver and movie_gold schemas
 ```
 
@@ -287,17 +291,25 @@ adf-movie-history/              ← Orchestration (Azure Data Factory)
     └── ds_movie_history_bonze.json             # Bronze layer dataset (parameterised)
 
 Databricks_movie_history/       ← Computation (Azure Databricks)
-├── includes/                   # Shared config and reusable PySpark functions
-├── Ingestion/                  # 12 ingestion notebooks
-├── bronze/                     # Bronze table DDL
-├── transformation/             # Gold-layer transformation notebooks
-├── set-up/                     # Infrastructure setup (mounts, schemas, auth)
-└── Utils/                      # Schema reset and email alerting utilities
+└── notebooks/
+    ├── includes/               # Shared config + reusable PySpark functions (common_functions)
+    ├── Ingestion/              # 12 ingestion notebooks (Bronze → Silver)
+    ├── bronze/                 # Bronze table DDL (create_bronze_tables)
+    ├── transformation/         # Gold-layer transformation notebooks (Silver → Gold)
+    ├── analysis/               # SQL analytics on the Gold layer (country, production company)
+    ├── set-up/                 # Infrastructure setup (mounts, schemas, ADLS auth)
+    └── Utils/                  # Schema reset and email alerting utilities
 ```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ---
 
 ## Author
 
-**Johan** · Data Engineer  
+**Johan Rodriguez** · Data Engineer  
 [LinkedIn](https://linkedin.com/in/) · [GitHub](https://github.com/JohanRROT)
